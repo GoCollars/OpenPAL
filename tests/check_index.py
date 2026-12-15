@@ -41,7 +41,7 @@ def download(index, wheel, target):
 def main(index):
     if index not in ("test.pypi.org", "pypi.org"):
         raise ValueError(index)
-    wheels = sorted((ROOT / "dist").glob("*.whl"))
+    wheels = sorted((ROOT / "dist").glob("*/*.whl"))
     assert len(wheels) == 4
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp)
