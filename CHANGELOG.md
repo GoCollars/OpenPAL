@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-15)
 
 - Introduce Parquet packages with source checksums, record locators, subject rosters and logical unions.
 - Register 18 input adapters. Document source preparation and optional dependencies for each layout.

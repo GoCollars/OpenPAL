@@ -4,11 +4,20 @@
 
 给定一段两秒的犬只运动数据，怎样查出它来自哪只狗、哪次采集？怎样确认这只狗没有同时出现在训练集和测试集？OpenPAL 把原始信号、标注、个体编号和文件来源保存在同一个数据包中。研究者可以先检查数据，再按任务定义生成训练样本。
 
-当前为 **0.1.0 开发版**，需要 Python 3.11 或更高版本。正式发布到 PyPI 前，请从本地源码安装。
+## 安装
+
+请使用 Python 3.11 或更高版本，在虚拟环境中安装 [OpenPAL](https://pypi.org/project/openpal/)。下面的命令包含 DogMove 示例所需的运动信号重采样工具。
+
+```bash
+python -m pip install "openpal[imu]==0.1.0"
+openpal tasks
+```
+
+如果只处理音频或检查数据包，执行 `python -m pip install openpal` 即可。
 
 ## 先用合成数据跑通流程
 
-在仓库根目录使用 [uv](https://docs.astral.sh/uv/) 安装依赖并运行示例。
+已用 pip 安装的用户可以下载[示例脚本](examples/quickstart.py)，执行 `python quickstart.py`。也可以在仓库根目录使用 [uv](https://docs.astral.sh/uv/) 安装依赖并运行示例。
 
 ```bash
 uv sync --locked --all-packages --all-extras
@@ -18,7 +27,7 @@ uv run --no-sync openpal tasks
 
 [示例程序](examples/quickstart.py) 在临时目录生成三段模拟音频，检查数据划分并读取第一条训练样本。看到 `Task check: PASS` 和形状为 `(1, 800)` 的数组，就说明这条流程已经跑通。最后一条命令会列出内置任务及对应的动物分组名单。
 
-如果习惯用 **pip**，在新的虚拟环境中执行以下命令，一次安装四个本地包。
+如需**从源码安装**，在新的虚拟环境中执行以下命令，一次安装四个本地包。
 
 ```bash
 python -m pip install ./packages/openpal-core ./packages/openpal-etl ./packages/openpal-loader "./packages/openpal[imu]"

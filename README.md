@@ -4,11 +4,20 @@
 
 OpenPAL helps researchers trace a training example back to the animal, recording and source file it came from. Convert recordings and labels once, check for overlap between training and test animals, then use a task definition to select examples for a study.
 
-This is the development version of **0.1.0** for Python 3.11+. Install from this checkout until the PyPI release.
+## Install
+
+Use Python 3.11 or newer. Install [OpenPAL](https://pypi.org/project/openpal/) in a virtual environment. The IMU extra includes the resampling tools used in the DogMove example.
+
+```bash
+python -m pip install "openpal[imu]==0.1.0"
+openpal tasks
+```
+
+For audio and basic package inspection, use `python -m pip install openpal`.
 
 ## Try it without downloading a dataset
 
-From the repository root, use [uv](https://docs.astral.sh/uv/) to install the workspace and run the example.
+To run the [example](examples/quickstart.py) with an existing installation, download the script and run `python quickstart.py`. From the repository root, you can also use [uv](https://docs.astral.sh/uv/) to install the workspace and run the example.
 
 ```bash
 uv sync --locked --all-packages --all-extras
@@ -18,7 +27,7 @@ uv run --no-sync openpal tasks
 
 The [example](examples/quickstart.py) creates three synthetic audio clips in a temporary folder, checks the split and loads the first training example. Expect `Task check: PASS` and an array of shape `(1, 800)`.
 
-For **pip**, start in a fresh virtual environment and install the four local packages together.
+To install **from source** with pip, start in a fresh virtual environment and install the four local packages together.
 
 ```bash
 python -m pip install ./packages/openpal-core ./packages/openpal-etl ./packages/openpal-loader "./packages/openpal[imu]"
