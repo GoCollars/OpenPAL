@@ -1,0 +1,23 @@
+[project]
+name = "openpal-etl"
+version = "0.1.0"
+description = "Convert animal research datasets to OpenPAL packages"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "GoCollars" }]
+dependencies = ["openpal-core>=0.1.0,<0.2", "numpy>=1.26"]
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.10"]
+build-backend = "uv_build"
+
+[project.optional-dependencies]
+clinical = ["rdata>=0.11", "openpyxl>=3.1"]
+caprine = ["mat-io==1.0.2"]
+
+[project.urls]
+Homepage = "https://gocollars.github.io/openpal.html"
+Repository = "https://github.com/GoCollars/OpenPAL"
+Issues = "https://github.com/GoCollars/OpenPAL/issues"

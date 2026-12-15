@@ -1,0 +1,17 @@
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+openpal-core = { workspace = true }
+openpal-etl = { workspace = true }
+openpal-loader = { workspace = true }
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

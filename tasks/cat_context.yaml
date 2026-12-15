@@ -1,0 +1,10 @@
+task: cat_context
+version: "1.0"
+dataset: [catmeows]
+input: {modality: audio, sampling_rate: 8000}
+target:
+  type: classification
+  label: context
+  classes: [brushing, waiting for food, isolation]
+split: {strategy: predefined, group_by: animal_ref}
+deduplication: {policy: drop_cross_split_and_conflicts}

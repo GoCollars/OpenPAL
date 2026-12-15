@@ -1,0 +1,22 @@
+[project]
+name = "openpal-core"
+version = "0.1.0"
+description = "Read, describe and validate OpenPAL data packages"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "GoCollars" }]
+dependencies = ["pyarrow>=16", "PyYAML>=6"]
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.10"]
+build-backend = "uv_build"
+
+[project.scripts]
+openpal = "openpal_core.cli:main"
+
+[project.urls]
+Homepage = "https://gocollars.github.io/openpal.html"
+Repository = "https://github.com/GoCollars/OpenPAL"
+Issues = "https://github.com/GoCollars/OpenPAL/issues"

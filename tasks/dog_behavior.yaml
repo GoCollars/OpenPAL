@@ -1,0 +1,17 @@
+task: dog_behavior_7class
+version: "1.0"
+dataset: [dogmove]
+input:
+  modality: imu
+  location: neck
+  channels: [ax, ay, az, gx, gy, gz]
+  sampling_rate: 50
+window: {duration_seconds: 2, stride_seconds: 2, output_samples: 96, crop: center}
+target:
+  type: classification
+  label: behavior
+  classes: [Galloping, Lying chest, Sitting, Sniffing, Standing, Trotting, Walking]
+  require_single_behavior: true
+split: {strategy: predefined, group_by: animal_ref}
+deduplication: {policy: drop_cross_split_and_conflicts}
+normalization: {method: zscore, fit_on: train}

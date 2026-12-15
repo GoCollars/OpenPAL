@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Please cite the software version you used and cite each source dataset separately."
+title: "OpenPAL: Open Pet & Animal Longitudinal Data Standard"
+type: software
+authors:
+  - name: GoCollars
+version: "0.1.0"
+license: Apache-2.0
+repository-code: "https://github.com/GoCollars/OpenPAL"
+url: "https://gocollars.github.io/openpal.html"
+keywords:
+  - animal behavior
+  - wearable sensors
+  - bioacoustics
+  - reproducibility

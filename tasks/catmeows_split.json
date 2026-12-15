@@ -1,0 +1,7 @@
+{
+  "splits": {
+    "train": ["ANI01","BAC01","BRA01","BRI01","CLE01","DAK01","JJX01","MEG01","NIG01","NUL01","REG01","TIG01","WHO01"],
+    "val": ["BLE01","IND01","MAG01","SPI01"],
+    "test": ["CAN01","LEO01","MAT01","MIN01"]
+  }
+}
