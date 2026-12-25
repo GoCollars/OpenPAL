@@ -438,6 +438,20 @@ def validate(package, task=None):
                 or not 0 <= s0 < s1 <= a["frames"] / rate + 1e-8
             ):
                 raise ValidationError("INVALID_EVENT_BOUNDS", "Invalid event bounds")
+        obs_min = e.get("observed_minutes")
+        if obs_min is not None:
+            if isinstance(obs_min, bool) or not isinstance(obs_min, int) or obs_min < 0:
+                raise ValidationError(
+                    "INVALID_OBSERVED_MINUTES",
+                    f"observed_minutes must be a non-negative integer: {obs_min!r}",
+                )
+            if ref is not None:
+                max_min = math.ceil((s1 - s0) / 60.0 - 1e-9)
+                if obs_min > max_min:
+                    raise ValidationError(
+                        "INVALID_OBSERVED_MINUTES",
+                        f"observed_minutes ({obs_min}) exceeds interval duration ({max_min} min)",
+                    )
 
     if has_waveform_events and not all(
         m.get(k) for k in ("clock", "time_role", "time_precision", "offset_unit")

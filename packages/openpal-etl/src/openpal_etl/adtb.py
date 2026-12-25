@@ -15,7 +15,13 @@ from pyarrow import compute
 
 def adtb(raw, out):
     b = Builder(
-        out, "adtb", "https://doi.org/10.17632/5mzfpt455r.1", ["dog"], "CC-BY-4.0", "public"
+        out,
+        "adtb",
+        "https://doi.org/10.17632/5mzfpt455r.1",
+        ["dog"],
+        "CC-BY-4.0",
+        "public",
+        rights_provenance="verified_primary",
     )
     archive = raw / "ADTB_v1.zip"
     b.source(archive)

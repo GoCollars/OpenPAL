@@ -20,6 +20,7 @@ def ataxia(raw, out):
         ["dog"],
         terms="CC-BY-4.0",
         access="public",
+        rights_provenance="verified_primary",
     )
     b.source(f)
     b.meta.update(
@@ -100,6 +101,7 @@ def gruen(raw, out):
         ["cat"],
         terms="CC0-1.0",
         access="public",
+        rights_provenance="verified_primary",
     )
     b.source(f)
     if b.meta["inputs"][f.name] != _gruen.SHA256:

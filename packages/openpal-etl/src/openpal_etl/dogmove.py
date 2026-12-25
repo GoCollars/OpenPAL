@@ -20,6 +20,7 @@ def dogmove(raw, out, *, split_file):
         ["dog"],
         terms="CC-BY-4.0",
         access="public",
+        rights_provenance="verified_primary",
     )
     archive = raw / "DogMoveData_csv_format.zip"
     b.source(archive)

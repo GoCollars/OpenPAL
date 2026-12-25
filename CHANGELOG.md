@@ -2,7 +2,7 @@
 
 ## 0.1.1 (2026-12-25)
 
-- **Protocol v0.1.1:** Added sparse clinical event fields (`event_time_utc`, `tz_offset_min`, `numeric_value`, `unit`, `annotation_source`), local time-zone offsets on sessions, and prohibited `/` inside `codes.field`.
+- **Protocol v0.1.1:** Added sparse clinical event fields (`event_time_utc`, `tz_offset_min`, `numeric_value`, `unit`, `annotation_source`), local time-zone offsets on sessions, prohibited `/` inside `codes.field`, and validated optional `observed_minutes` bounds on event intervals.
 - **Provenance-aware commercial screening:** Added `rights_provenance` (`verified_primary`, `declared_only`, `unknown`) so commercial `PASS` requires a permissive SPDX licence backed by verified primary creator provenance, with explicit override support (`allow_declared_only_rights`) and `keep_eval_drop_train` deduplication.
 - **Event-level conflict checking & cross-dataset merging:** Extended duplicate validation to inspect overlapping event intervals alongside asset labels and extended `openpal merge` to report differing commercial-use classifications across shared recordings.
 - **Interoperability & single-pass loading:** Added `openpal export-croissant` for MLCommons Croissant 1.0 JSON-LD export and `openpal.load_splits()` for single-pass validated split loading.

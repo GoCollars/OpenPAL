@@ -63,7 +63,7 @@ def movement(out, name, url, species):
 
 def dunford(raw, out):
     b = movement(out, "dunford", "https://doi.org/10.5061/dryad.q2bvq83sx", ["cat"])
-    b.meta["terms_ref"] = "CC0-1.0"
+    b.meta.update(terms_ref="CC0-1.0", rights_provenance="verified_primary")
     f = next(raw.glob("*.csv"))
     b.source(f)
     table = csv.read_csv(f, convert_options=csv.ConvertOptions(column_types={"Time": pa.string()}))
@@ -226,6 +226,7 @@ def caprine(raw, out):
     b = movement(out, "caprine", "https://doi.org/10.17026/dans-zp6-fmna", ["goat", "sheep"])
     b.meta.update(
         terms_ref="CC0-1.0",
+        rights_provenance="verified_primary",
         split_rule="G4/S2 held out, remaining animals train",
         warnings=["Use segment_ID boundaries even when timestamps are continuous."],
     )

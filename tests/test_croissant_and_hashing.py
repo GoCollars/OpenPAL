@@ -729,3 +729,85 @@ def test_v011_spdx_bsd_variants_and_signal_hash_test_vectors(tmp_path):
     )
     assert signal_hash("audio", 8000, 1, "int16", b"\x00" * 8) == expected_int16
     assert expected_pcm != expected_int16
+
+
+def test_observed_minutes_validation(tmp_path):
+    """Optional observed_minutes must be a non-negative integer bounded by interval duration."""
+    from openpal_core import digest
+
+    def _make_pkg(name, obs_val):
+        b = Builder(
+            tmp_path / name,
+            "obs_demo",
+            "https://example.org/obs",
+            ["cat"],
+            terms="CC0-1.0",
+            access="public",
+            rights_provenance="verified_primary",
+        )
+        b.meta.update(
+            clock="day start",
+            offset_unit="seconds",
+            time_role="sampling",
+            time_precision="minute",
+        )
+        b.subject("c1", "src:1", split="train")
+        b.session("s1", "c1", "src:1")
+        uri = "assets/raw/s1.parquet"
+        raw_p = b.root / uri
+        raw_p.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(pa.table({"activity": [1.0] * 1440}), raw_p)
+        b.add(
+            "assets",
+            "s1",
+            "src:1",
+            asset_id="s1",
+            subject_id="c1",
+            session_id="s1",
+            uri=uri,
+            sha256=digest(raw_p),
+            modality="activity",
+            frames=1440,
+            sample_rate=1 / 60,
+        )
+        b.event("s1", "c1", "s1", "src:1/d1", 0, 86400, "activity", "daily", observed_minutes=obs_val)
+        return b.finish()
+
+    for bad_val in (-1, 1441, True):
+        pkg = _make_pkg(f"obs_bad_{bad_val}", bad_val)
+        with pytest.raises(ValidationError) as exc:
+            pkg.validate()
+        assert exc.value.code == "INVALID_OBSERVED_MINUTES"
+
+    pkg_ok = _make_pkg("obs_ok", 1440)
+    assert pkg_ok.validate()["commercial_use"] == "PASS"
+
+def test_dogmove_default_provenance_passes_commercial(tmp_path):
+    """DogMove adapter emits verified_primary provenance by default so commercial checks PASS."""
+    import io
+    from zipfile import ZipFile
+
+    from openpal_etl import build
+
+    raw = tmp_path / "dm_raw"
+    raw.mkdir()
+    (raw / "DogInfo.csv").write_text("DogID,Breed,Weight,AgeMonths,Gender\n1,Mix,20,36,M\n", encoding="utf-8")
+    csv_buf = io.StringIO()
+    cols = [
+        "DogID", "TestNum", "t_sec",
+        "ABack_x", "ABack_y", "ABack_z", "ANeck_x", "ANeck_y", "ANeck_z",
+        "GBack_x", "GBack_y", "GBack_z", "GNeck_x", "GNeck_y", "GNeck_z",
+        "Task", "Behavior_1", "Behavior_2", "Behavior_3", "PointEvent",
+    ]
+    csv_buf.write(",".join(cols) + "\n")
+    for i in range(250):
+        vals = ["1", "1", f"{i/100:.2f}"] + ["0.1"] * 12 + ["Task walk", "Walking", "<undefined>", "<undefined>", "<undefined>"]
+        csv_buf.write(",".join(vals) + "\n")
+    with ZipFile(raw / "DogMoveData_csv_format.zip", "w") as z:
+        z.writestr("DogMoveData.csv", csv_buf.getvalue())
+    splits_p = tmp_path / "dm_splits.json"
+    splits_p.write_text('{"splits":{"train":["1"]}}', encoding="utf-8")
+    pkg = build("dogmove", raw, tmp_path / "dm_pkg", split_file=splits_p)
+    rep = pkg.validate()
+    assert rep["rights_provenance"] == "verified_primary"
+    assert rep["commercial_use"] == "PASS"

@@ -71,8 +71,8 @@ def test_gruen_from_zip_only(tmp_path, monkeypatch, capsys):
     rep = p.validate()
     assert rep["split_leakage"] == "PASS"
     assert rep["animal_identity"] == "INFERRED"
-    assert rep["rights_provenance"] == "declared_only"
-    assert rep["commercial_use"] == "WARNING"
+    assert rep["rights_provenance"] == "verified_primary"
+    assert rep["commercial_use"] == "PASS"
     assert len(p.rows("entities")) == 95 and len(p.rows("events")) == 768
     assert all(e["link_status"] == "inferred" for e in p.rows("entities"))
     sessions = p.rows("sessions")
