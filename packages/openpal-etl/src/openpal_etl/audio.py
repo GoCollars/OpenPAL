@@ -9,7 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
 
-from openpal_core import Builder
+from openpal_core import Builder, signal_hash
 
 
 def tables(path, sep=","):
@@ -63,7 +63,7 @@ def clip(b, key, loc, data, sid=None, session=None, labels=None, split=None, **e
         frames=frames,
         uri=uri,
         sha256=sha,
-        signal_sha256=hashlib.sha256(pcm).hexdigest(),
+        signal_sha256=signal_hash("audio", rate, ch, f"pcm_s{width * 8}le", pcm),
         source_split=split,
         labels_json=json.dumps(labels, sort_keys=True),
         **extra,
@@ -85,7 +85,7 @@ def audio(out, name, ref, terms, species="dog"):
 
 
 def catmeows(raw, out, *, split_file=None):
-    b = audio(out, "catmeows", "https://zenodo.org/records/4008297", "CC BY-NC 4.0", "cat")
+    b = audio(out, "catmeows", "https://zenodo.org/records/4008297", "CC-BY-NC-4.0", "cat")
     contexts = {"B": "brushing", "F": "waiting for food", "I": "isolation"}
     owners = defaultdict(set)
     splits = {}
@@ -131,7 +131,7 @@ def emotional_canines(raw, out):
         out,
         "emotional_canines",
         "https://github.com/tmdang1101/EmotionalCanines",
-        "CC BY-NC-SA 4.0",
+        "CC-BY-NC-SA-4.0",
     )
     for breed in ("husky", "shiba"):
         labels = {}
@@ -164,7 +164,7 @@ def barkopedia(raw, out):
         out,
         "barkopedia",
         "https://huggingface.co/datasets/ArlingtonCL2/Barkopedia_Dog_Act_Env",
-        "unknown",
+        "MIT",
     )
     for folder, csv_name in (
         ("train", "train_label.csv"),
@@ -197,7 +197,7 @@ def dogspeak(raw, out):
         out,
         "dogspeak",
         "https://huggingface.co/datasets/ArlingtonCL2/DogSpeak_Dataset",
-        "CC BY-NC-SA 4.0",
+        "CC-BY-NC-SA-4.0",
     )
     b.source(raw / "metadata.csv")
     labels = {r["filename"]: r for r in tables(raw / "metadata.csv")}
@@ -225,7 +225,7 @@ def play_pant(raw, out):
         out,
         "dog_play_pant",
         "https://zenodo.org/records/18972388",
-        "conflict: CC BY / CC BY-NC 4.0",
+        "conflict: CC-BY-4.0 / CC-BY-NC-4.0",
     )
     b.meta.update(
         coverage="edited sessions, both annotation layers",
@@ -246,6 +246,7 @@ def play_pant(raw, out):
                 key,
                 sid,
                 loc,
+                session_start_utc=r["Recording_date"],
                 date=r["Recording_date"],
                 microphone=r["Microphone"],
                 context=r["Context"],
@@ -271,7 +272,7 @@ def play_pant(raw, out):
 
 
 def cat_extras(raw, out):
-    b = audio(out, "catmeows_extras", "https://zenodo.org/records/4008297", "CC BY-NC 4.0", "cat")
+    b = audio(out, "catmeows_extras", "https://zenodo.org/records/4008297", "CC-BY-NC-4.0", "cat")
     b.meta.update(
         coverage="other vocalizations and sequences only",
         warnings=["May overlap the main corpus. Exclude from independent evaluation."],

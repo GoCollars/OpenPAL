@@ -287,3 +287,146 @@ def test_install_entry_points(tmp_path, monkeypatch):
     assert main(["validate", str(p.root), "--task", "cat_context", "--strict"]) == 0
     ds = openpal.load_dataset(p.root, "cat_context", "train")
     assert len(ds) == 2 and ds[0][0].shape == (1, 16)
+
+
+def test_v02_event_conflicts_spdx_inferred_and_validation_errors(tmp_path):
+    import pyarrow.parquet as pq
+    from openpal_core import ValidationError, fingerprint, signal_hash
+    from openpal_loader import load_splits
+
+    # 1. Domain-separated signal_hash prevents sample-rate confusion
+    raw_pcm = np.full(16, 42, dtype="<i2").tobytes()
+    assert signal_hash("audio", 8000, 1, "pcm_s16le", raw_pcm) != signal_hash(
+        "audio", 16000, 1, "pcm_s16le", raw_pcm
+    )
+
+    # 2. Event-level conflict detection (W1): identical IMU signal, different Walk/Trot event labels
+    b = Builder(
+        tmp_path / "imu_conf",
+        "dunford_sim",
+        "test",
+        ["cat"],
+        terms="CC0-1.0",
+        access="public",
+        rights_provenance="verified_primary",
+    )
+    b.meta.update(clock="sample", time_role="sampling", offset_unit="seconds", time_precision="sample")
+    b.subject("c1", "loc", "train")
+    b.session("s1", "c1", "loc", relative_day=0.0, animal_age_days=365.0)
+    b.session("s2", "c1", "loc", relative_day=1.0, animal_age_days=366.0)
+    sig = signal_hash("imu", 40, 3, "float64", np.zeros((40, 3), dtype="<f8").tobytes(), axes=["x", "y", "z"])
+    for aid, lbl in (("a1", "Walk"), ("a2", "Trot")):
+        uri = f"assets/raw/{aid}.bin"
+        dest = b.root / uri
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(lbl.encode())  # distinct file bytes, identical signal_sha256!
+        from openpal_core import digest
+        b.add(
+            "assets", aid, "loc", asset_id=aid, subject_id="c1", session_id="s1" if aid == "a1" else "s2",
+            uri=uri, modality="imu", sample_rate=40, frames=40, sha256=digest(dest), signal_sha256=sig,
+        )
+        b.event(aid, "c1", "s1" if aid == "a1" else "s2", "loc", 0.0, 1.0, "behavior", lbl)
+    pkg_conf = b.finish()
+    rep = pkg_conf.validate()
+    assert rep["label_conflict"] == "WARNING"
+    assert rep["commercial_use"] == "PASS"
+    dups = json.loads((pkg_conf.root / "metadata/duplicates.json").read_text())
+    assert len(dups) == 1 and dups[0]["kind"] == "signal_sha256" and dups[0]["conflicts"] == ["event:behavior"]
+
+    # 3. SPDX commercial gate x rights_provenance (M2):
+    # verified_primary + CC-BY-4.0 -> PASS; declared_only + MIT -> WARNING (blocked unless overridden);
+    # NC -> RESTRICTED (always blocked even with override).
+    from openpal_etl.audio import audio, clip
+    b_comm = audio(tmp_path / "comm_ok", "catmeows", "test", "CC-BY-4.0", "cat")
+    b_comm.meta["rights_provenance"] = "verified_primary"
+    for idx, (sid, sp, lbl, val) in enumerate(
+        [("01", "train", "brushing", 1), ("02", "val", "waiting for food", 2), ("03", "test", "isolation", 3)]
+    ):
+        b_comm.subject(sid, "loc", sp)
+        clip(b_comm, f"a{idx}", "loc", wav(val), sid, labels={"context": lbl})
+    pkg_comm = b_comm.finish()
+    comm_yaml = tmp_path / "comm.yaml"
+    comm_yaml.write_text(AUDIO.read_text() + "\nuse: commercial\n")
+    rep_comm = pkg_comm.validate(comm_yaml)
+    assert rep_comm["commercial_use"] == "PASS" and rep_comm["task"] == "PASS"
+    # Verify load_splits validates once and matches load_dataset
+    split_map = load_splits(pkg_comm.root, comm_yaml, ("train", "val", "test"))
+    assert len(split_map["train"]) == 1 and len(split_map["val"]) == 1 and len(split_map["test"]) == 1
+
+    # declared_only permissive SPDX -> WARNING, blocked without override, allowed with explicit override
+    b_decl = audio(tmp_path / "comm_decl", "catmeows", "test", "MIT", "cat")
+    for idx, (sid, sp, lbl, val) in enumerate(
+        [("01", "train", "brushing", 1), ("02", "val", "waiting for food", 2), ("03", "test", "isolation", 3)]
+    ):
+        b_decl.subject(sid, "loc", sp)
+        clip(b_decl, f"a{idx}", "loc", wav(val), sid, labels={"context": lbl})
+    pkg_decl = b_decl.finish()
+    rep_decl_strict = pkg_decl.validate(comm_yaml)
+    assert rep_decl_strict["commercial_use"] == "WARNING" and rep_decl_strict["task"] == "FAIL"
+    comm_ovr_yaml = tmp_path / "comm_ovr.yaml"
+    comm_ovr_yaml.write_text(AUDIO.read_text() + "\nuse: commercial\nallow_declared_only_rights: true\n")
+    rep_decl_ovr = pkg_decl.validate(comm_ovr_yaml)
+    assert rep_decl_ovr["commercial_use"] == "WARNING" and rep_decl_ovr["task"] == "PASS"
+
+    # NC stays RESTRICTED and fails even with override
+    b_nc = audio(tmp_path / "comm_nc", "catmeows", "test", "CC-BY-NC-4.0", "cat")
+    b_nc.meta["rights_provenance"] = "verified_primary"
+    for idx, (sid, sp, lbl, val) in enumerate(
+        [("01", "train", "brushing", 1), ("02", "val", "waiting for food", 2), ("03", "test", "isolation", 3)]
+    ):
+        b_nc.subject(sid, "loc", sp)
+        clip(b_nc, f"a{idx}", "loc", wav(val), sid, labels={"context": lbl})
+    pkg_nc = b_nc.finish()
+    rep_nc = pkg_nc.validate(comm_ovr_yaml)
+    assert rep_nc["commercial_use"] == "RESTRICTED" and rep_nc["task"] == "FAIL"
+
+    # 4. Inferred link_status + min_link_status gate (W5)
+    b_inf = audio(tmp_path / "inf_ok", "catmeows", "test", "CC0-1.0", "cat")
+    for idx, (sid, sp, lbl, val) in enumerate(
+        [("01", "train", "brushing", 1), ("02", "val", "waiting for food", 2), ("03", "test", "isolation", 3)]
+    ):
+        b_inf.subject(sid, "loc", sp, link_status="inferred", link_method="deterministic_rule")
+        clip(b_inf, f"a{idx}", "loc", wav(val), sid, labels={"context": lbl})
+    pkg_inf = b_inf.finish()
+    assert pkg_inf.validate()["animal_identity"] == "INFERRED"
+    assert pkg_inf.validate(AUDIO)["task"] == "FAIL"
+    inf_yaml = tmp_path / "inf.yaml"
+    inf_spec = read_task(AUDIO)
+    inf_spec["split"]["min_link_status"] = "inferred"
+    inf_yaml.write_text(yaml.safe_dump(inf_spec))
+    assert pkg_inf.validate(inf_yaml)["task"] == "PASS"
+
+    # 5. Sparse waveform-free clinical event (W3) + structured ValidationError (T1)
+    b_clin = Builder(tmp_path / "clin", "clin_demo", "test", ["cat"], terms="CC-BY-4.0", access="public")
+    b_clin.subject("c1", "loc")
+    b_clin.session("v1", "c1", "loc", session_start_utc="2025-01-10", animal_age_days=730.0)
+    b_clin.event(None, "c1", "v1", "loc", None, None, "diagnosis", "djd")
+    pkg_clin = b_clin.finish()
+    assert pkg_clin.validate()["schema"] == "PASS"
+
+    # Missing warnings key raises structured ValidationError (not bare KeyError)
+    man_path = pkg_clin.root / "metadata/manifest.json"
+    m = json.loads(man_path.read_text())
+    m.pop("warnings")
+    m["release_id"] = fingerprint({k: v for k, v in m.items() if k != "release_id"})
+    man_path.write_text(json.dumps(m))
+    with pytest.raises(ValidationError) as ei:
+        Package(pkg_clin.root).validate()
+    assert ei.value.code == "MISSING_WARNINGS"
+
+    # Zero-row table file rejected even with consistent digests (T1)
+    b_zero = Builder(tmp_path / "zero", "zero_demo", "test", ["cat"], terms="CC0-1.0", access="public")
+    b_zero.subject("c1", "loc")
+    pkg_z = b_zero.finish()
+    ent_path = pkg_z.root / "data/entities.parquet"
+    empty_t = pq.read_table(ent_path).slice(0, 0)
+    pq.write_table(empty_t, ent_path)
+    from openpal_core import digest
+    mz = json.loads((pkg_z.root / "metadata/manifest.json").read_text())
+    mz["tables"]["entities"]["rows"] = 0
+    mz["files"]["data/entities.parquet"] = digest(ent_path)
+    mz["release_id"] = fingerprint({k: v for k, v in mz.items() if k != "release_id"})
+    (pkg_z.root / "metadata/manifest.json").write_text(json.dumps(mz))
+    with pytest.raises(ValidationError) as ei2:
+        Package(pkg_z.root).validate()
+    assert ei2.value.code == "EMPTY_TABLE"

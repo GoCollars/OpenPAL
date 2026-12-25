@@ -1,7 +1,6 @@
 """Stream DogMove without introducing task-specific windows or changing sensor axes."""
 
 import csv as text_csv
-import hashlib
 import itertools
 import json
 from zipfile import ZipFile
@@ -9,13 +8,18 @@ from zipfile import ZipFile
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from openpal_core import Builder, digest
+from openpal_core import Builder, digest, signal_hash
 from pyarrow import csv
 
 
 def dogmove(raw, out, *, split_file):
     b = Builder(
-        out, "dogmove", "https://doi.org/10.1016/j.dib.2022.107822", ["dog"], access="public"
+        out,
+        "dogmove",
+        "https://doi.org/10.1016/j.dib.2022.107822",
+        ["dog"],
+        terms="CC-BY-4.0",
+        access="public",
     )
     archive = raw / "DogMoveData_csv_format.zip"
     b.source(archive)
@@ -53,7 +57,20 @@ def dogmove(raw, out, *, split_file):
             raise ValueError("Discontinuous session")
         loc = f"DogMoveData.csv:rows={row + 1}-{row + len(t)}"
         b.subject(dog, "DogInfo.csv:DogID=" + dog, splits[dog], **dogs[dog])
-        b.session(session, dog, loc, test=test, clock="t_sec")
+        raw_age = (dogs[dog].get("Age months") or "").strip()
+        try:
+            age_days = round(float(raw_age) * 30.4375, 1) if raw_age else None
+        except ValueError:
+            age_days = None
+        b.session(
+            session,
+            dog,
+            loc,
+            relative_day=float(int(test) - 1),
+            animal_age_days=age_days,
+            test=test,
+            clock="t_sec",
+        )
         uri = f"assets/raw/{session}.parquet"
         pq.write_table(t, out / uri, compression="zstd")
         times = t["t_sec"].to_numpy()
@@ -62,9 +79,8 @@ def dogmove(raw, out, *, split_file):
         if gaps.any():
             raise ValueError(f"Check discontinuities in {session}")
 
-        h = hashlib.sha256()
-        for k in t.column_names[3:15]:
-            h.update(t[k].to_numpy().astype("<f8", copy=False).tobytes())
+        axes = list(t.column_names[3:15])
+        payload = b"".join(t[k].to_numpy().astype("<f8", copy=False).tobytes() for k in axes)
         b.add(
             "assets",
             session,
@@ -77,7 +93,8 @@ def dogmove(raw, out, *, split_file):
             sample_rate=100,
             frames=len(t),
             sha256=digest(out / uri),
-            signal_sha256=h.hexdigest(),
+            signal_sha256=signal_hash("imu", 100, len(axes), "float64", payload, axes=axes),
+            axes=axes,
         )
         for field in ["Task", "Behavior_1", "Behavior_2", "Behavior_3", "PointEvent"]:
             enc = t[field].chunk(0).dictionary_encode()

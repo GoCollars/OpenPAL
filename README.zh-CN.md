@@ -1,6 +1,6 @@
 # OpenPAL
 
-**宠物与动物纵向数据开放标准** · [English](README.md) · [项目介绍](https://gocollars.github.io/openpal-zh.html)
+**宠物与动物纵向数据开放标准** · [English](README.md) · [项目介绍](https://gocollars.github.io/openpal-zh.html) · [论文 (PDF)](docs/OpenPAL_v0.1.1_paper.pdf)
 
 给定一段两秒的犬只运动数据，怎样查出它来自哪只狗、哪次采集？怎样确认这只狗没有同时出现在训练集和测试集？OpenPAL 把原始信号、标注、个体编号和文件来源保存在同一个数据包中。研究者可以先检查数据，再按任务定义生成训练样本。
 
@@ -9,7 +9,7 @@
 请使用 Python 3.11 或更高版本，在虚拟环境中安装 [OpenPAL](https://pypi.org/project/openpal/)。下面的命令包含 DogMove 示例所需的运动信号重采样工具。
 
 ```bash
-python -m pip install "openpal[imu]==0.1.0"
+python -m pip install "openpal[imu]==0.1.1"
 openpal tasks
 ```
 
@@ -84,6 +84,18 @@ print(len(train), waveform.shape)
 ```
 
 音频保留原始时长。批量训练时，可以将同一批音频补齐到等长，也可以逐条读取。
+
+## Gruen 猫活动记录
+
+当前源码版只需要从 [Dryad](https://doi.org/10.5061/dryad.v1c16) 下载原版 `CatActivity.zip`，放在 `raw/gruen/`，保持压缩状态。已发布的 0.1.0 安装包仍需外部映射表。请在仓库根目录用新环境安装源码。
+
+```bash
+python -m pip install ./packages/openpal-core "./packages/openpal-etl[clinical]"
+openpal build gruen --raw raw/gruen --out work/gruen
+openpal validate work/gruen
+```
+
+适配器在内存中重建映射，不写出姓名、病历号和独立映射文件。输出含 95 个个体、96 次入组和 672 条日汇总。各组数量和关联依据见[转换说明](packages/openpal-etl/README.md#gruen)。
 
 ## 换用自己的数据和任务
 

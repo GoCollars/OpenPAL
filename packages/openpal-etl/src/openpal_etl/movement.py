@@ -11,7 +11,7 @@ from zipfile import ZipFile
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from openpal_core import Builder, digest, inside
+from openpal_core import Builder, digest, inside, signal_hash
 from pyarrow import csv
 
 
@@ -22,9 +22,7 @@ def record(b, sid, key, source, t, hz, axes, *, label=None, split=None, **meta):
     dest = b.root / uri
     dest.parent.mkdir(exist_ok=True, parents=True)
     pq.write_table(t, dest, compression="zstd")
-    signal = hashlib.sha256()
-    for k in axes:
-        signal.update(t[k].to_numpy().astype("<f8", copy=False).tobytes())
+    payload = b"".join(t[k].to_numpy().astype("<f8", copy=False).tobytes() for k in axes)
     b.add(
         "assets",
         key,
@@ -37,7 +35,7 @@ def record(b, sid, key, source, t, hz, axes, *, label=None, split=None, **meta):
         sample_rate=hz,
         frames=len(t),
         sha256=digest(dest),
-        signal_sha256=signal.hexdigest(),
+        signal_sha256=signal_hash("imu", hz, len(axes), "float64", payload, axes=axes),
         axes=axes,
         **meta,
     )
@@ -65,6 +63,7 @@ def movement(out, name, url, species):
 
 def dunford(raw, out):
     b = movement(out, "dunford", "https://doi.org/10.5061/dryad.q2bvq83sx", ["cat"])
+    b.meta["terms_ref"] = "CC0-1.0"
     f = next(raw.glob("*.csv"))
     b.source(f)
     table = csv.read_csv(f, convert_options=csv.ConvertOptions(column_types={"Time": pa.string()}))
@@ -226,7 +225,7 @@ def caprine(raw, out):
 
     b = movement(out, "caprine", "https://doi.org/10.17026/dans-zp6-fmna", ["goat", "sheep"])
     b.meta.update(
-        terms_ref="CC0 1.0",
+        terms_ref="CC0-1.0",
         split_rule="G4/S2 held out, remaining animals train",
         warnings=["Use segment_ID boundaries even when timestamps are continuous."],
     )

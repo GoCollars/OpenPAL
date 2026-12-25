@@ -7,14 +7,15 @@ import re
 from pathlib import Path
 from zipfile import ZipFile
 
+import numpy as np
 import pyarrow.csv as pc
-from openpal_core import Builder
+from openpal_core import Builder, signal_hash
 from pyarrow import compute
 
 
 def adtb(raw, out):
     b = Builder(
-        out, "adtb", "https://doi.org/10.17632/5mzfpt455r.1", ["dog"], "CC BY 4.0", "public"
+        out, "adtb", "https://doi.org/10.17632/5mzfpt455r.1", ["dog"], "CC-BY-4.0", "public"
     )
     archive = raw / "ADTB_v1.zip"
     b.source(archive)
@@ -51,7 +52,15 @@ def adtb(raw, out):
                 raise ValueError(member)
             visit = f"{dog}:{date}:DC{code[1]}"
             b.subject(dog, "Data Collection-Dogs.csv:Code=" + dog)
-            b.session(visit, dog, member, recording_date=date, clock="wall time", max_error_ms=None)
+            b.session(
+                visit,
+                dog,
+                member,
+                session_start_utc=date,
+                recording_date=date,
+                clock="wall time",
+                max_error_ms=None,
+            )
             values = z.read(member)
             sha = hashlib.sha256(values).hexdigest()
             uri = f"assets/raw/{sensor}/{sha}.csv"
@@ -70,12 +79,35 @@ def adtb(raw, out):
             h = None
             if sensor == "Actigraph" and first:
                 table = pc.read_csv(io.BytesIO(values))
-                hh = hashlib.sha256()
-                for col in table.column_names:
-                    if col != "Timestamp":
-                        arr = compute.cast(table[col], "float64").to_numpy()
-                        hh.update(arr.astype("<f8", copy=False).tobytes())
-                h = hh.hexdigest()
+                cols = [col for col in table.column_names if col != "Timestamp"]
+                payload = b"".join(
+                    compute.cast(table[col], "float64").to_numpy().astype("<f8", copy=False).tobytes()
+                    for col in cols
+                )
+                h = signal_hash("imu", 100, len(cols), "float64", payload, axes=cols)
+            elif sensor in ("Bioharness", "Polar") and first:
+                reader = csv.reader(
+                    io.StringIO(values.decode("utf-8-sig", errors="replace"), newline="")
+                )
+                header = next(reader, [])
+                cols = [c for c in header if c != "Timestamp"]
+                keep_idx = [i for i, c in enumerate(header) if c != "Timestamp"]
+                rows_parsed = []
+                for row_vals in reader:
+                    if not row_vals:
+                        continue
+                    parsed = []
+                    for i in keep_idx:
+                        v = row_vals[i].strip() if i < len(row_vals) else ""
+                        try:
+                            parsed.append(float(v) if v else float("nan"))
+                        except ValueError:
+                            parsed.append(float("nan"))
+                    rows_parsed.append(parsed)
+                if rows_parsed and cols:
+                    arr = np.asarray(rows_parsed, dtype="<f8")
+                    payload = b"".join(arr[:, j].tobytes() for j in range(arr.shape[1]))
+                    h = signal_hash("physiology", None, len(cols), "float64", payload, axes=cols)
             key = f"{sensor}/{date}/{dog}/{file}"
             b.add(
                 "assets",

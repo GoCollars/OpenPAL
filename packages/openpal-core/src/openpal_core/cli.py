@@ -4,6 +4,7 @@ from pathlib import Path
 
 from yaml import YAMLError
 
+from .croissant import export_croissant
 from .package import Package
 from .presets import TASKS
 from .union import merge, validate_union
@@ -27,6 +28,11 @@ def main(argv=None):
     union = cmd.add_parser("merge")
     union.add_argument("packages", nargs="+")
     union.add_argument("--out", required=True)
+    croissant = cmd.add_parser(
+        "export-croissant", help="export MLCommons Croissant 1.0 JSON-LD metadata"
+    )
+    croissant.add_argument("package")
+    croissant.add_argument("--out", help="write Croissant JSON-LD to file instead of stdout")
     args = parser.parse_args(argv)
     try:
         if args.action == "tasks":
@@ -49,6 +55,10 @@ def main(argv=None):
             report = merge(args.packages, args.out)
         elif args.action == "info":
             report = Package(args.package).info()
+        elif args.action == "export-croissant":
+            report = export_croissant(args.package, args.out)
+            if args.out is not None:
+                return 0
         else:
             if args.strict and not args.task:
                 parser.error("--strict requires --task")

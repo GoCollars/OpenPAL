@@ -4,7 +4,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
-from openpal_core import Package, inside
+from openpal_core import Package, ValidationError, inside
 from openpal_core.union import validate_union
 from openpal_core.validation import read_task
 
@@ -33,39 +33,43 @@ class Dataset:
         return x, int(self.labels[index])
 
 
-def load_dataset(package, task, split):
-    """Load the requested split. Audio is decoded lazily and keeps its native length."""
-    if split not in ("train", "val", "test"):
-        raise ValueError(split)
+def _validate_once(package, task):
     spec = read_task(task)
-    inp = spec["input"]
     if Path(package).is_file():
         packages, report = validate_union(package, task)
     else:
         packages = [Package(package)]
         report = packages[0].validate(task)
     if report["task"] != "PASS":
-        raise ValueError("Strict task validation failed")
+        raise ValidationError("STRICT_TASK_FAILED", "Strict task validation failed")
+    return packages, spec, report
+
+
+def load_splits(package, task, splits=("train", "val", "test")):
+    """Validate package and task once, then build map-style datasets for all requested splits."""
+    requested = tuple(splits)
+    if not requested or any(s not in ("train", "val", "test") for s in requested):
+        raise ValueError(requested)
+    packages, spec, report = _validate_once(package, task)
+    inp = spec["input"]
     excluded = report["excluded_assets"]
     if inp["modality"] == "audio":
         target = spec["target"]
         drop = set(excluded)
-        assets = [
-            (p, a)
-            for p in packages
-            for a in p.signals()
-            if a["split"] == split and a["id"] not in drop
-        ]
-        return Dataset(
-            [inside(p.root, a["uri"]) for p, a in assets],
-            [target["classes"].index(a["labels"][target["label"]]) for p, a in assets],
-            [a["id"] for p, a in assets],
-            excluded,
-        )
+        all_assets = [(p, a) for p in packages for a in p.signals() if a["id"] not in drop]
+        out = {}
+        for split in requested:
+            assets = [(p, a) for p, a in all_assets if a["split"] == split]
+            out[split] = Dataset(
+                [inside(p.root, a["uri"]) for p, a in assets],
+                [target["classes"].index(a["labels"][target["label"]]) for p, a in assets],
+                [a["id"] for p, a in assets],
+                excluded,
+            )
+        return out
     ids, raw = _windows(packages[0], spec, excluded)
     x = resample(raw, spec["window"], inp["sampling_rate"])
     parts = np.array([i[-1] for i in ids])
-    keep = parts == split
     stats = None
     if spec.get("normalization"):
         train = x[parts == "train"]
@@ -77,10 +81,20 @@ def load_dataset(package, task, split):
         x = (x - mean.astype(np.float32)[:, None]) / np.maximum(
             std.astype(np.float32)[:, None], 1e-6
         )
-    return Dataset(
-        x[keep],
-        [i[3] for i in ids if i[-1] == split],
-        [i[:3] for i in ids if i[-1] == split],
-        excluded,
-        stats,
-    )
+    return {
+        split: Dataset(
+            x[parts == split],
+            [i[3] for i in ids if i[-1] == split],
+            [i[:3] for i in ids if i[-1] == split],
+            excluded,
+            stats,
+        )
+        for split in requested
+    }
+
+
+def load_dataset(package, task, split):
+    """Load the requested split. Audio is decoded lazily and keeps its native length."""
+    if split not in ("train", "val", "test"):
+        raise ValueError(split)
+    return load_splits(package, task, splits=(split,))[split]
