@@ -1,6 +1,6 @@
 # Three-Corpus Canine Audio Comparison
 
-The line counts in Section 5.1 and Appendix D.1 refer to the [v0.1.1 source snapshot](https://github.com/GoCollars/OpenPAL/tree/v0.1.1/examples/three_corpus_comparison). The v0.1.2 release reformats both scripts without changing their logic.
+The line counts in Section 5.1 and Appendix D.1 refer to the [scripts before formatting](https://github.com/GoCollars/OpenPAL/tree/dd45e249e13c0bbcfaa33ec8db52601b08036c52/examples/three_corpus_comparison). Ruff formatting changed physical line counts without changing either script’s logic.
 
 - [`without_openpal.py`](without_openpal.py) (145 executable lines): parses the raw Barkopedia, DogSpeak, and EmotionalCanines archives directly, computes file and decoded-signal hashes, and reports duplicate groups, cross-corpus overlaps, split overlaps, differing labels, and differing commercial-use statuses.
 - [`with_openpal.py`](with_openpal.py) (37 executable lines): produces the identical JSON output over OpenPAL v0.1.1 packages using `openpal.merge()`.

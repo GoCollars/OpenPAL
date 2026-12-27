@@ -304,7 +304,7 @@ wheels = [
 
 [[package]]
 name = "openpal"
-version = "0.1.2"
+version = "0.1.1"
 source = { editable = "packages/openpal" }
 dependencies = [
     { name = "openpal-core" },
@@ -342,7 +342,7 @@ provides-extras = ["imu", "clinical", "caprine", "all"]
 
 [[package]]
 name = "openpal-core"
-version = "0.1.2"
+version = "0.1.1"
 source = { editable = "packages/openpal-core" }
 dependencies = [
     { name = "pyarrow" },
@@ -357,7 +357,7 @@ requires-dist = [
 
 [[package]]
 name = "openpal-etl"
-version = "0.1.2"
+version = "0.1.1"
 source = { editable = "packages/openpal-etl" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -391,7 +391,7 @@ provides-extras = ["clinical", "caprine"]
 
 [[package]]
 name = "openpal-loader"
-version = "0.1.2"
+version = "0.1.1"
 source = { editable = "packages/openpal-loader" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },

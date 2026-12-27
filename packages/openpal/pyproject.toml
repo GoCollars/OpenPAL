@@ -1,6 +1,6 @@
 [project]
 name = "openpal"
-version = "0.1.2"
+version = "0.1.1"
 description = "Open Pet & Animal Longitudinal Data Standard and research tools"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -8,16 +8,16 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "GoCollars" }]
 dependencies = [
-    "openpal-core==0.1.2",
-    "openpal-etl==0.1.2",
-    "openpal-loader==0.1.2",
+    "openpal-core==0.1.1",
+    "openpal-etl==0.1.1",
+    "openpal-loader==0.1.1",
 ]
 
 [project.optional-dependencies]
-imu = ["openpal-loader[imu]==0.1.2"]
-clinical = ["openpal-etl[clinical]==0.1.2"]
-caprine = ["openpal-etl[caprine]==0.1.2"]
-all = ["openpal-etl[clinical,caprine]==0.1.2", "openpal-loader[imu]==0.1.2"]
+imu = ["openpal-loader[imu]==0.1.1"]
+clinical = ["openpal-etl[clinical]==0.1.1"]
+caprine = ["openpal-etl[caprine]==0.1.1"]
+all = ["openpal-etl[clinical,caprine]==0.1.1", "openpal-loader[imu]==0.1.1"]
 
 [build-system]
 requires = ["uv_build>=0.9.18,<0.10"]
