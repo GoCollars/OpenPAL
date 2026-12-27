@@ -60,7 +60,9 @@ def _decode_wav(wav_bytes: bytes) -> tuple[int, int, int, int, bytes]:
 
 
 def _write_imu_parquet_bytes(arr: np.ndarray, axes: tuple[str, ...]) -> bytes:
-    table = pa.table({axis: pa.array(arr[:, idx], type=pa.float64()) for idx, axis in enumerate(axes)})
+    table = pa.table(
+        {axis: pa.array(arr[:, idx], type=pa.float64()) for idx, axis in enumerate(axes)}
+    )
     buf = io.BytesIO()
     pq.write_table(table, buf, compression="zstd")
     return buf.getvalue()
@@ -130,7 +132,17 @@ def test_export_croissant_synthetic_package_and_cli(tmp_path, capsys):
     assert ctx["cr"] == "http://mlcommons.org/croissant/"
     assert ctx["dct"] == "http://purl.org/dc/terms/"
     assert ctx["sc"] == "https://schema.org/"
-    for key in ("data", "dataType", "extract", "field", "fileObject", "fileSet", "recordSet", "references", "source"):
+    for key in (
+        "data",
+        "dataType",
+        "extract",
+        "field",
+        "fileObject",
+        "fileSet",
+        "recordSet",
+        "references",
+        "source",
+    ):
         assert key in ctx
 
     assert doc["@type"] == "sc:Dataset"
@@ -294,9 +306,9 @@ def test_signal_sha256_domain_separation_no_collisions():
     pq_xyz = _write_imu_parquet_bytes(imu, ("x", "y", "z"))
     pq_zyx = _write_imu_parquet_bytes(imu, ("z", "y", "x"))
     assert hashlib.sha256(pq_xyz).hexdigest() != hashlib.sha256(pq_zyx).hexdigest()
-    assert signal_hash("imu", 100, 3, "float64", raw_imu_bytes, axes=("x", "y", "z")) != signal_hash(
-        "imu", 100, 3, "float64", raw_imu_bytes, axes=("z", "y", "x")
-    )
+    assert signal_hash(
+        "imu", 100, 3, "float64", raw_imu_bytes, axes=("x", "y", "z")
+    ) != signal_hash("imu", 100, 3, "float64", raw_imu_bytes, axes=("z", "y", "x"))
 
 
 def test_signal_sha256_exact_hash_sensitivity_boundaries():
@@ -332,9 +344,7 @@ def test_signal_sha256_exact_hash_sensitivity_boundaries():
     assert hashlib.sha256(pq_f64).hexdigest() != hashlib.sha256(pq_f32rt).hexdigest()
     assert signal_hash(
         "imu", 100, 3, "float64", imu_f64.tobytes(), axes=("x", "y", "z")
-    ) != signal_hash(
-        "imu", 100, 3, "float64", imu_f32_roundtrip.tobytes(), axes=("x", "y", "z")
-    )
+    ) != signal_hash("imu", 100, 3, "float64", imu_f32_roundtrip.tobytes(), axes=("x", "y", "z"))
 
     # Case 8: Resampling 8000 Hz -> 16000 Hz
     t_16k = np.arange(1600, dtype=np.float64) / 16000.0
@@ -350,9 +360,7 @@ def test_signal_sha256_exact_hash_sensitivity_boundaries():
     assert hashlib.sha256(pq_ms2).hexdigest() != hashlib.sha256(pq_f64).hexdigest()
     assert signal_hash(
         "imu", 100, 3, "float64", imu_ms2.tobytes(), axes=("x", "y", "z")
-    ) != signal_hash(
-        "imu", 100, 3, "float64", imu_f64.tobytes(), axes=("x", "y", "z")
-    )
+    ) != signal_hash("imu", 100, 3, "float64", imu_f64.tobytes(), axes=("x", "y", "z"))
 
 
 def test_union_cross_package_license_conflict(tmp_path):
@@ -368,9 +376,7 @@ def test_union_cross_package_license_conflict(tmp_path):
     clip(b_mit, "a1", "loc:1", shared_wav, "d1", labels={"context": "bark"})
     p_mit = b_mit.finish()
 
-    b_nc = audio(
-        tmp_path / "pkg_nc", "pkg_nc", "https://example.org/nc", "CC-BY-NC-SA-4.0", "dog"
-    )
+    b_nc = audio(tmp_path / "pkg_nc", "pkg_nc", "https://example.org/nc", "CC-BY-NC-SA-4.0", "dog")
     b_nc.subject("d2", "loc:2", "train")
     clip(b_nc, "a2", "loc:2", shared_wav, "d2", labels={"context": "bark"})
     p_nc = b_nc.finish()
@@ -629,7 +635,14 @@ def test_v011_keep_eval_drop_train_priority_dedup(tmp_path):
     b_u2 = audio(tmp_path / "u_two", "u_two", "https://example.org/u2", "CC-BY-4.0", "cat")
     b_u2.subject("03", "loc:3", "train")
     b_u2.subject("04", "loc:4", "test")
-    clip(b_u2, "tr_u2", "loc:3", _make_wav(np.full(16, 77, dtype="<i2").tobytes()), "03", labels={"context": "isolation"})
+    clip(
+        b_u2,
+        "tr_u2",
+        "loc:3",
+        _make_wav(np.full(16, 77, dtype="<i2").tobytes()),
+        "03",
+        labels={"context": "isolation"},
+    )
     clip(b_u2, "te_keep", "loc:4", _make_wav(pcm_dup), "04", labels={"context": "brushing"})
     p_u2 = b_u2.finish()
 
@@ -770,7 +783,9 @@ def test_observed_minutes_validation(tmp_path):
             frames=1440,
             sample_rate=1 / 60,
         )
-        b.event("s1", "c1", "s1", "src:1/d1", 0, 86400, "activity", "daily", observed_minutes=obs_val)
+        b.event(
+            "s1", "c1", "s1", "src:1/d1", 0, 86400, "activity", "daily", observed_minutes=obs_val
+        )
         return b.finish()
 
     for bad_val in (-1, 1441, True):
@@ -782,6 +797,7 @@ def test_observed_minutes_validation(tmp_path):
     pkg_ok = _make_pkg("obs_ok", 1440)
     assert pkg_ok.validate()["commercial_use"] == "PASS"
 
+
 def test_dogmove_default_provenance_passes_commercial(tmp_path):
     """DogMove adapter emits verified_primary provenance by default so commercial checks PASS."""
     import io
@@ -791,17 +807,39 @@ def test_dogmove_default_provenance_passes_commercial(tmp_path):
 
     raw = tmp_path / "dm_raw"
     raw.mkdir()
-    (raw / "DogInfo.csv").write_text("DogID,Breed,Weight,AgeMonths,Gender\n1,Mix,20,36,M\n", encoding="utf-8")
+    (raw / "DogInfo.csv").write_text(
+        "DogID,Breed,Weight,AgeMonths,Gender\n1,Mix,20,36,M\n", encoding="utf-8"
+    )
     csv_buf = io.StringIO()
     cols = [
-        "DogID", "TestNum", "t_sec",
-        "ABack_x", "ABack_y", "ABack_z", "ANeck_x", "ANeck_y", "ANeck_z",
-        "GBack_x", "GBack_y", "GBack_z", "GNeck_x", "GNeck_y", "GNeck_z",
-        "Task", "Behavior_1", "Behavior_2", "Behavior_3", "PointEvent",
+        "DogID",
+        "TestNum",
+        "t_sec",
+        "ABack_x",
+        "ABack_y",
+        "ABack_z",
+        "ANeck_x",
+        "ANeck_y",
+        "ANeck_z",
+        "GBack_x",
+        "GBack_y",
+        "GBack_z",
+        "GNeck_x",
+        "GNeck_y",
+        "GNeck_z",
+        "Task",
+        "Behavior_1",
+        "Behavior_2",
+        "Behavior_3",
+        "PointEvent",
     ]
     csv_buf.write(",".join(cols) + "\n")
     for i in range(250):
-        vals = ["1", "1", f"{i/100:.2f}"] + ["0.1"] * 12 + ["Task walk", "Walking", "<undefined>", "<undefined>", "<undefined>"]
+        vals = (
+            ["1", "1", f"{i / 100:.2f}"]
+            + ["0.1"] * 12
+            + ["Task walk", "Walking", "<undefined>", "<undefined>", "<undefined>"]
+        )
         csv_buf.write(",".join(vals) + "\n")
     with ZipFile(raw / "DogMoveData_csv_format.zip", "w") as z:
         z.writestr("DogMoveData.csv", csv_buf.getvalue())

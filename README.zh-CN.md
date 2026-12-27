@@ -9,7 +9,7 @@
 请使用 Python 3.11 或更高版本，在虚拟环境中安装 [OpenPAL](https://pypi.org/project/openpal/)。下面的命令包含 DogMove 示例所需的运动信号重采样工具。
 
 ```bash
-python -m pip install "openpal[imu]==0.1.1"
+python -m pip install "openpal[imu]==0.1.2"
 openpal tasks
 ```
 

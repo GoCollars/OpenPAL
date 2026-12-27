@@ -34,7 +34,9 @@ COMMERCIAL_ALLOW_SPDX = frozenset(
 )
 DEDUP_POLICIES = ("drop_cross_split_and_conflicts", "keep_eval_drop_train")
 _SPLIT_PRIORITY = {"test": 3, "val": 2, "validation": 2, "train": 1}
-_NC_PATTERN = re.compile(r"(^|[^A-Za-z0-9])(NC|BY-NC|non-commercial)([^A-Za-z0-9]|$)", re.IGNORECASE)
+_NC_PATTERN = re.compile(
+    r"(^|[^A-Za-z0-9])(NC|BY-NC|non-commercial)([^A-Za-z0-9]|$)", re.IGNORECASE
+)
 
 
 def classify_commercial_use(terms_ref, rights_provenance=None):
@@ -114,9 +116,7 @@ def read_task(path):
     }:
         raise ValidationError("UNSUPPORTED_TASK_OPTION", "Unsupported task option")
     if "allow_declared_only_rights" in t and not isinstance(t["allow_declared_only_rights"], bool):
-        raise ValidationError(
-            "INVALID_TASK_OPTION", "allow_declared_only_rights must be a boolean"
-        )
+        raise ValidationError("INVALID_TASK_OPTION", "allow_declared_only_rights must be a boolean")
     sp = t.get("split")
     if (
         not isinstance(sp, dict)
@@ -127,7 +127,9 @@ def read_task(path):
     ):
         raise ValidationError("INVALID_SPLIT_CONFIG", "Use the canonical subject split")
     if t.get("normalization") not in (None, {"method": "zscore", "fit_on": "train"}):
-        raise ValidationError("INVALID_NORMALIZATION", "Only training-set normalization is supported")
+        raise ValidationError(
+            "INVALID_NORMALIZATION", "Only training-set normalization is supported"
+        )
     dedup = t.get("deduplication")
     if (
         not isinstance(dedup, dict)
@@ -289,7 +291,9 @@ def validate(package, task=None):
             or t["record_id"].null_count
             or t["source_locator"].null_count
         ):
-            raise ValidationError("RECORD_KEY_CONFLICT", f"Missing or conflicting record keys: {name}")
+            raise ValidationError(
+                "RECORD_KEY_CONFLICT", f"Missing or conflicting record keys: {name}"
+            )
 
     entities = package.rows("entities")
     subject_status = {}
@@ -392,7 +396,9 @@ def validate(package, task=None):
         _validate_numeric(e.get("numeric_value"), "events.numeric_value")
         unit = e.get("unit")
         if unit is not None and (not isinstance(unit, str) or not unit.strip()):
-            raise ValidationError("INVALID_UNIT", f"Expected non-empty string for events.unit: {unit!r}")
+            raise ValidationError(
+                "INVALID_UNIT", f"Expected non-empty string for events.unit: {unit!r}"
+            )
         ann_src = e.get("annotation_source")
         if ann_src is not None and ann_src not in ANNOTATION_SOURCES:
             raise ValidationError(
@@ -421,9 +427,8 @@ def validate(package, task=None):
             if ref not in assets:
                 raise ValidationError("UNKNOWN_ASSET", f"Unknown event asset_ref: {ref}")
             a = assets[ref]
-            if (
-                e.get("subject_id") != a.get("subject_id")
-                or e.get("session_id") != a.get("session_id")
+            if e.get("subject_id") != a.get("subject_id") or e.get("session_id") != a.get(
+                "session_id"
             ):
                 raise ValidationError("UNRESOLVED_ANNOTATION", "Unresolved annotation")
             rate = a.get("sample_rate")
@@ -432,11 +437,7 @@ def validate(package, task=None):
                     "INVALID_EVENT_BOUNDS", "Waveform event requires positive asset sample_rate"
                 )
             s0, s1 = e.get("start_offset"), e.get("end_offset")
-            if (
-                s0 is None
-                or s1 is None
-                or not 0 <= s0 < s1 <= a["frames"] / rate + 1e-8
-            ):
+            if s0 is None or s1 is None or not 0 <= s0 < s1 <= a["frames"] / rate + 1e-8:
                 raise ValidationError("INVALID_EVENT_BOUNDS", "Invalid event bounds")
         obs_min = e.get("observed_minutes")
         if obs_min is not None:
@@ -471,7 +472,8 @@ def validate(package, task=None):
         subject_status[s] in ("confirmed", "inferred") for s in subjects
     )
     all_assets_linked = all(
-        a.get("subject_id") in subjects and subject_status[a["subject_id"]] in ("confirmed", "inferred")
+        a.get("subject_id") in subjects
+        and subject_status[a["subject_id"]] in ("confirmed", "inferred")
         for a in assets.values()
     )
     if all_entities_linked and all_assets_linked:

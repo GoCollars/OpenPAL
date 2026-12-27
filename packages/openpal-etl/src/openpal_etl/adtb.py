@@ -87,7 +87,10 @@ def adtb(raw, out):
                 table = pc.read_csv(io.BytesIO(values))
                 cols = [col for col in table.column_names if col != "Timestamp"]
                 payload = b"".join(
-                    compute.cast(table[col], "float64").to_numpy().astype("<f8", copy=False).tobytes()
+                    compute.cast(table[col], "float64")
+                    .to_numpy()
+                    .astype("<f8", copy=False)
+                    .tobytes()
                     for col in cols
                 )
                 h = signal_hash("imu", 100, len(cols), "float64", payload, axes=cols)

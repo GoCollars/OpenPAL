@@ -9,7 +9,7 @@ OpenPAL helps researchers trace a training example back to the animal, recording
 Use Python 3.11 or newer. Install [OpenPAL](https://pypi.org/project/openpal/) in a virtual environment. The IMU extra includes the resampling tools used in the DogMove example.
 
 ```bash
-python -m pip install "openpal[imu]==0.1.1"
+python -m pip install "openpal[imu]==0.1.2"
 openpal tasks
 ```
 

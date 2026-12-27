@@ -194,7 +194,8 @@ def duplicates(rows):
             # Avoid duplicating clip-level field conflicts already reported via labels_json
             clip_set = set(clip_conflicts)
             conflicts = sorted(
-                clip_conflicts + [c for c in ev_conflicts if c.removeprefix("event:") not in clip_set]
+                clip_conflicts
+                + [c for c in ev_conflicts if c.removeprefix("event:") not in clip_set]
             )
         yield {
             "kind": kind,
@@ -285,9 +286,7 @@ class Builder:
         for d in ("data", "assets", "metadata"):
             (self.root / d).mkdir(exist_ok=True, parents=True)
         resolved_rp = (
-            rights_provenance
-            if rights_provenance is not None
-            else default_rights_provenance(terms)
+            rights_provenance if rights_provenance is not None else default_rights_provenance(terms)
         )
         self._auto_rights_provenance = rights_provenance is None
         self._initial_rights_provenance = resolved_rp

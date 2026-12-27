@@ -29,12 +29,23 @@ def compare(opal_root):
     return {
         "total_clips": sum(clips.values()),
         "clips_per_corpus": dict(sorted(clips.items())),
-        "licenses": {m["source_namespace"]: m["commercial_use"] for m in sorted(union["members"], key=lambda x: x["source_namespace"])},
+        "licenses": {
+            m["source_namespace"]: m["commercial_use"]
+            for m in sorted(union["members"], key=lambda x: x["source_namespace"])
+        },
         "total_groups": {"sha256": len(sha_groups), "signal_sha256": len(sig_groups)},
         "cross_corpus_groups": {"sha256": len(cross_sha), "signal_sha256": len(cross_sig)},
-        "cross_corpus_pairs_sha256": dict(sorted(Counter("+".join(corpora(g)) for g in cross_sha).items())),
-        "cross_split_groups": {"sha256": sum(g["across_splits"] for g in sha_groups), "signal_sha256": sum(g["across_splits"] for g in sig_groups)},
-        "label_conflict_groups": {"sha256": sum(bool(g["conflicts"]) for g in sha_groups), "signal_sha256": sum(bool(g["conflicts"]) for g in sig_groups)},
+        "cross_corpus_pairs_sha256": dict(
+            sorted(Counter("+".join(corpora(g)) for g in cross_sha).items())
+        ),
+        "cross_split_groups": {
+            "sha256": sum(g["across_splits"] for g in sha_groups),
+            "signal_sha256": sum(g["across_splits"] for g in sig_groups),
+        },
+        "label_conflict_groups": {
+            "sha256": sum(bool(g["conflicts"]) for g in sha_groups),
+            "signal_sha256": sum(bool(g["conflicts"]) for g in sig_groups),
+        },
         "license_conflict_groups": {"sha256": len(lic_sha), "signal_sha256": len(lic_sig)},
         "cross_corpus_sha256_hashes": sorted(g["value"] for g in cross_sha),
         "license_conflict_sha256_hashes": sorted(g["value"] for g in lic_sha),
